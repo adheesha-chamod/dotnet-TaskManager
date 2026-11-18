@@ -1,0 +1,33 @@
+# Create task
+curl --location 'http://localhost:5236/api/tasks' \
+--header 'Content-Type: application/json' \
+--data '{
+  "title": "Write documentation",
+  "description": "First draft of the API docs",
+  "dueDate": "2026-12-01T00:00:00Z"
+}'
+
+# List tasks
+curl --location 'http://localhost:5236/api/tasks'
+
+# List tasks by status
+curl --location 'http://localhost:5236/api/tasks?status=Todo'
+
+# Get task by id
+curl --location 'http://localhost:5236/api/tasks/1'
+
+# Update task
+curl --location --request PUT 'http://localhost:5236/api/tasks/1' \
+--header 'Content-Type: application/json' \
+--data '{
+  "title": "Write documentation",
+  "description": "Docs reviewed and finished",
+  "status": "Done",
+  "dueDate": "2026-12-01T00:00:00Z"
+}'
+
+# Delete task
+curl --location --request DELETE 'http://localhost:5236/api/tasks/1'
+
+# OpenAPI spec
+curl --location 'http://localhost:5236/openapi/v1.json'

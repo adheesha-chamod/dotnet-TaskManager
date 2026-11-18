@@ -1,0 +1,77 @@
+using Microsoft.EntityFrameworkCore;
+using TaskManagerApi.Data;
+using TaskManagerApi.Dtos;
+using TaskManagerApi.Exceptions;
+using TaskManagerApi.Models;
+
+namespace TaskManagerApi.Services;
+
+public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<TaskService> logger) : ITaskService
+{
+    public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(
+        TaskItemStatus? status, CancellationToken cancellationToken)
+    {
+        var query = db.Tasks.AsNoTracking();
+        if (status is not null)
+        {
+            query = query.Where(t => t.Status == status);
+        }
+
+        var tasks = await query.OrderBy(t => t.Id).ToListAsync(cancellationToken);
+        return tasks.Select(TaskResponse.From).ToList();
+    }
+
+    public async Task<TaskResponse> GetByIdAsync(int id, CancellationToken cancellationToken) =>
+        TaskResponse.From(await GetOrThrowAsync(id, cancellationToken));
+
+    public async Task<TaskResponse> CreateAsync(CreateTaskRequest request, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var task = new TaskItem
+        {
+            Title = request.Title.Trim(),
+            Description = request.Description,
+            DueDate = request.DueDate,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        db.Tasks.Add(task);
+        await db.SaveChangesAsync(cancellationToken);
+        return TaskResponse.From(task);
+    }
+
+    public async Task<TaskResponse> UpdateAsync(
+        int id, UpdateTaskRequest request, CancellationToken cancellationToken)
+    {
+        var task = await GetOrThrowAsync(id, cancellationToken);
+
+        task.Title = request.Title.Trim();
+        task.Description = request.Description;
+        task.Status = request.Status;
+        task.DueDate = request.DueDate;
+        task.UpdatedAt = timeProvider.GetUtcNow();
+
+        await db.SaveChangesAsync(cancellationToken);
+        return TaskResponse.From(task);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        var task = await GetOrThrowAsync(id, cancellationToken);
+        db.Tasks.Remove(task);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<TaskItem> GetOrThrowAsync(int id, CancellationToken cancellationToken)
+    {
+        var task = await db.Tasks.FindAsync([id], cancellationToken);
+        if (task is null)
+        {
+            logger.LogWarning("Task {TaskId} was not found", id);
+            throw new NotFoundException(nameof(TaskItem), id);
+        }
+
+        return task;
+    }
+}
