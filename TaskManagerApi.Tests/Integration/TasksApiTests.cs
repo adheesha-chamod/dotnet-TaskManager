@@ -8,22 +8,20 @@ using TaskManagerApi.Models;
 
 namespace TaskManagerApi.Tests.Integration;
 
-public class TasksApiTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class TasksApiTests : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private readonly WebApplicationFactory<Program> _factory;
+    // xUnit creates a new instance of this class per test, so each test gets its own host and empty database.
+    private readonly TaskApiFactory _factory = new();
 
-    public TasksApiTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    public void Dispose() => _factory.Dispose();
 
-    // Each test gets its own host and its own uniquely named in-memory database, so it starts empty.
-    private HttpClient NewClient() => _factory
-        .WithWebHostBuilder(builder => builder.UseSetting(
-            "ConnectionStrings:TaskDb", $"DataSource={Guid.NewGuid():N};Mode=Memory;Cache=Shared"))
-        .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    private HttpClient NewClient() =>
+        _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     private static async Task<TaskResponse> CreateAsync(HttpClient client, string title = "Task")
     {

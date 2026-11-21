@@ -17,7 +17,6 @@ public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService
             Exception = exception,
             ProblemDetails = new ProblemDetails
             {
-                Type = "https://tools.ietf.org/html/rfc9110#section-15.6.1",
                 Title = "An unexpected error occurred",
                 Status = StatusCodes.Status500InternalServerError,
                 Detail = "Please try again later or contact support with the trace id."

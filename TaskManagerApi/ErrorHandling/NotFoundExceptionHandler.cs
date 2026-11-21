@@ -23,7 +23,6 @@ public class NotFoundExceptionHandler(IProblemDetailsService problemDetailsServi
             Exception = exception,
             ProblemDetails = new ProblemDetails
             {
-                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5",
                 Title = "Resource not found",
                 Status = StatusCodes.Status404NotFound,
                 Detail = exception.Message
