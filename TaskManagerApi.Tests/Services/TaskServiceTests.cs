@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TaskManagerApi.Data;
 using TaskManagerApi.Dtos;
+using TaskManagerApi.Enums;
 using TaskManagerApi.Exceptions;
-using TaskManagerApi.Models;
 using TaskManagerApi.Services;
 
 namespace TaskManagerApi.Tests.Services;

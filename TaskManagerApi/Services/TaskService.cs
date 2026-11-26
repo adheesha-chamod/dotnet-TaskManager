@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TaskManagerApi.Data;
 using TaskManagerApi.Dtos;
+using TaskManagerApi.Enums;
 using TaskManagerApi.Exceptions;
 using TaskManagerApi.Models;
 
@@ -11,7 +12,7 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
     public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(
         TaskItemStatus? status, CancellationToken cancellationToken)
     {
-        var query = db.Tasks.AsNoTracking();
+        var query = db.TaskItems.AsNoTracking();
         if (status is not null)
         {
             query = query.Where(t => t.Status == status);
@@ -36,7 +37,7 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
             UpdatedAt = now
         };
 
-        db.Tasks.Add(task);
+        db.TaskItems.Add(task);
         await db.SaveChangesAsync(cancellationToken);
         return TaskResponse.From(task);
     }
@@ -59,13 +60,13 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         var task = await GetOrThrowAsync(id, cancellationToken);
-        db.Tasks.Remove(task);
+        db.TaskItems.Remove(task);
         await db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<TaskItem> GetOrThrowAsync(int id, CancellationToken cancellationToken)
     {
-        var task = await db.Tasks.FindAsync([id], cancellationToken);
+        var task = await db.TaskItems.FindAsync([id], cancellationToken);
         if (task is null)
         {
             logger.LogWarning("Task {TaskId} was not found", id);

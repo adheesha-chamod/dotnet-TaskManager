@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TaskManagerApi.Dtos;
-using TaskManagerApi.Models;
+using TaskManagerApi.Enums;
 using TaskManagerApi.Services;
 
 namespace TaskManagerApi.Controllers;

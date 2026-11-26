@@ -32,7 +32,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet ef database update --project TaskManag
 
 ## Architecture
 
-Request flow: `Controllers/TasksController` → `Services/ITaskService` (`TaskService`) → `Data/TaskDbContext` (EF Core) → MySQL. Request/response DTOs are in `Dtos/`, as plain classes with `{ get; set; }` properties, one class per file; the entity is `Models/TaskItem`.
+Request flow: `Controllers/TasksController` → `Services/ITaskService` (`TaskService`) → `Data/TaskDbContext` (EF Core) → MySQL. Request/response DTOs are in `Dtos/`, as plain classes with `{ get; set; }` properties, one class per file; the entity is `Models/TaskItem` and its enum `Enums/TaskItemStatus`. DTOs and enums are kept free of persistence code so they can later move into a shared contracts package.
 
 **All error responses are RFC 9457 `ProblemDetails`, built in one place: `ErrorHandling/GlobalExceptionHandler`** (the single `IExceptionHandler`, registered in `Program.cs`). It plays the role of one Spring `@ControllerAdvice`:
 - `Exceptions/` has plain exception classes (they extend `Exception`, the C# equivalent of `RuntimeException`) with no shared base class, each with three constructors (none, message, message + inner exception), a default message, and a `StatusCode` (`HttpStatusCode`) from the `IHasHttpStatus` interface: `NotFoundException` 404, `BadRequestException` 400, `UnauthorizedException` 401, `ForbiddenException` 403 (the last two are examples, unused until the API has auth). The handler maps anything that implements `IHasHttpStatus` to its status, so adding an exception means adding one class and no handler change. The `title`/`type` come from ASP.NET's defaults for that status.
@@ -42,7 +42,7 @@ Request flow: `Controllers/TasksController` → `Services/ITaskService` (`TaskSe
 
 **Convention: one type per file, and DTOs are classes, not records.** (Positional records need validation attributes on constructor parameters, not `[property: ...]`, or MVC throws at runtime. Plain classes avoid that.)
 
-**Database:** provider is Oracle's official `MySql.EntityFrameworkCore` (`UseMySQL`), chosen because Pomelo has no EF Core 10 release. Migrations in `TaskManagerApi/Migrations`: `InitialCreate` (schema) and `SeedSampleTasks` (3 sample rows inserted via `InsertData`, ids 1-3, hand-written; `Down` deletes them). Seed data is deliberately a migration, not `HasData`, so test schemas built with `EnsureCreated` stay empty. Date columns are `datetime(6)` via `HasPrecision(6)`; this provider still returns fractional seconds truncated on read.
+**Database:** provider is Oracle's official `MySql.EntityFrameworkCore` (`UseMySQL`), chosen because Pomelo has no EF Core 10 release. Migrations in `TaskManagerApi/Migrations`: `InitialCreate` (schema) and `SeedSampleTasks` (3 sample rows inserted via `InsertData`, ids 1-3, hand-written; `Down` deletes them). Seed data is deliberately a migration, not `HasData`, so test schemas built with `EnsureCreated` stay empty. The table is `task_items` with lowercase snake_case columns (`due_date`, `created_at`, ...), set explicitly in `TaskDbContext.OnModelCreating` (EF's default would be `Tasks`/PascalCase, and the entity can't be called `Task`, which clashes with `System.Threading.Tasks.Task`). Date columns are `datetime(6)` via `HasPrecision(6)`; this provider still returns fractional seconds truncated on read.
 
 ## Tests
 

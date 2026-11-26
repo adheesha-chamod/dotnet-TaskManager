@@ -14,8 +14,8 @@ namespace TaskManagerApi.Migrations
             var created = new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
 
             migrationBuilder.InsertData(
-                table: "Tasks",
-                columns: ["Id", "Title", "Description", "Status", "DueDate", "CreatedAt", "UpdatedAt"],
+                table: "task_items",
+                columns: ["id", "title", "description", "status", "due_date", "created_at", "updated_at"],
                 values: new object[,]
                 {
                     { 1, "Set up the project", "Create the solution and the API project", "Done", null, created, created },
@@ -27,7 +27,7 @@ namespace TaskManagerApi.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DeleteData(table: "Tasks", keyColumn: "Id", keyValues: new object[] { 1, 2, 3 });
+            migrationBuilder.DeleteData(table: "task_items", keyColumn: "id", keyValues: new object[] { 1, 2, 3 });
         }
     }
 }

@@ -1,3 +1,5 @@
+using TaskManagerApi.Enums;
+
 namespace TaskManagerApi.Models;
 
 public class TaskItem

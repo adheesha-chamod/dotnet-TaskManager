@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using TaskManagerApi.Dtos;
 using TaskManagerApi.Exceptions;
-using TaskManagerApi.Models;
+using TaskManagerApi.Enums;
 using TaskManagerApi.Services;
 
 namespace TaskManagerApi.Tests.Integration;

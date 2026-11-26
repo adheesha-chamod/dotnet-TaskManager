@@ -1,5 +1,5 @@
 using TaskManagerApi.Dtos;
-using TaskManagerApi.Models;
+using TaskManagerApi.Enums;
 
 namespace TaskManagerApi.Services;
 

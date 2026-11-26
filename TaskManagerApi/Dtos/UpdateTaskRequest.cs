@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using TaskManagerApi.Models;
+using TaskManagerApi.Enums;
 
 namespace TaskManagerApi.Dtos;
 

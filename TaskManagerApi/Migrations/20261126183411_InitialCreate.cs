@@ -16,21 +16,21 @@ namespace TaskManagerApi.Migrations
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Tasks",
+                name: "task_items",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
-                    Title = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "varchar(2000)", maxLength: 2000, nullable: true),
-                    Status = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false),
-                    DueDate = table.Column<DateTimeOffset>(type: "datetime(6)", precision: 6, nullable: true),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", precision: 6, nullable: false),
-                    UpdatedAt = table.Column<DateTimeOffset>(type: "datetime(6)", precision: 6, nullable: false)
+                    title = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
+                    description = table.Column<string>(type: "varchar(2000)", maxLength: 2000, nullable: true),
+                    status = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false),
+                    due_date = table.Column<DateTimeOffset>(type: "datetime(6)", precision: 6, nullable: true),
+                    created_at = table.Column<DateTimeOffset>(type: "datetime(6)", precision: 6, nullable: false),
+                    updated_at = table.Column<DateTimeOffset>(type: "datetime(6)", precision: 6, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Tasks", x => x.Id);
+                    table.PrimaryKey("PK_task_items", x => x.id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
         }
@@ -39,7 +39,7 @@ namespace TaskManagerApi.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Tasks");
+                name: "task_items");
         }
     }
 }
