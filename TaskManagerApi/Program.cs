@@ -1,6 +1,4 @@
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using TaskManagerApi.Data;
 using TaskManagerApi.ErrorHandling;
@@ -17,35 +15,13 @@ public class Program
         // Add services to the container.
 
         builder.Services.AddControllers()
-            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
-            .ConfigureApiBehaviorOptions(options =>
-                // Same ValidationProblemDetails body as the default 400 response, plus a warning log.
-                options.InvalidModelStateResponseFactory = context =>
-                {
-                    var logger = context.HttpContext.RequestServices
-                        .GetRequiredService<ILoggerFactory>().CreateLogger("RequestValidation");
-                    logger.LogWarning(
-                        "Request validation failed for {Method} {Path}: {Errors}",
-                        context.HttpContext.Request.Method,
-                        context.HttpContext.Request.Path,
-                        context.ModelState.Where(e => e.Value?.Errors.Count > 0).Select(e => e.Key));
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-                    var problem = context.HttpContext.RequestServices
-                        .GetRequiredService<ProblemDetailsFactory>()
-                        .CreateValidationProblemDetails(
-                            context.HttpContext,
-                            context.ModelState,
-                            detail: "One or more fields are invalid. See the 'errors' property for details.");
-                    return new BadRequestObjectResult(problem) { ContentTypes = { "application/problem+json" } };
-                });
-
-        // Exception handlers run in registration order; the first one that returns true wins.
-        builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails();
 
         // MySQL via Oracle's official EF Core provider. The connection string comes from configuration
-        // (appsettings*.json, user-secrets or the ConnectionStrings__TaskDb environment variable).
+        // (appsettings*.json or the ConnectionStrings__TaskDb environment variable).
         var connectionString = builder.Configuration.GetConnectionString("TaskDb")
             ?? throw new InvalidOperationException("Connection string 'TaskDb' is not configured.");
         builder.Services.AddDbContext<TaskDbContext>(options => options.UseMySQL(connectionString));

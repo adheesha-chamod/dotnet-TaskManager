@@ -31,13 +31,14 @@ public sealed class TaskServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private static CreateTaskRequest NewTask(string title = "Task") => new(title, null, null);
+    private static CreateTaskRequest NewTask(string title = "Task") => new() { Title = title };
 
     [Fact]
     public async Task Create_TrimsTitle_DefaultsToTodo_AndSetsTimestamps()
     {
         var created = await _service.CreateAsync(
-            new CreateTaskRequest("  Write docs  ", "desc", _time.GetUtcNow().AddDays(7)), default);
+            new CreateTaskRequest { Title = "  Write docs  ", Description = "desc", DueDate = _time.GetUtcNow().AddDays(7) },
+            default);
 
         Assert.True(created.Id > 0);
         Assert.Equal("Write docs", created.Title);
@@ -51,7 +52,8 @@ public sealed class TaskServiceTests : IDisposable
     {
         var first = await _service.CreateAsync(NewTask("one"), default);
         await _service.CreateAsync(NewTask("two"), default);
-        await _service.UpdateAsync(first.Id, new UpdateTaskRequest("one", null, TaskItemStatus.Done, null), default);
+        await _service.UpdateAsync(
+            first.Id, new UpdateTaskRequest { Title = "one", Status = TaskItemStatus.Done }, default);
 
         var all = await _service.GetAllAsync(null, default);
         var done = await _service.GetAllAsync(TaskItemStatus.Done, default);
@@ -69,7 +71,10 @@ public sealed class TaskServiceTests : IDisposable
 
         var found = await _service.GetByIdAsync(created.Id, default);
 
-        Assert.Equal(created, found);
+        Assert.Equal(created.Id, found.Id);
+        Assert.Equal(created.Title, found.Title);
+        Assert.Equal(created.Status, found.Status);
+        Assert.Equal(created.CreatedAt, found.CreatedAt);
     }
 
     [Fact]
@@ -79,14 +84,20 @@ public sealed class TaskServiceTests : IDisposable
         _time.Advance(TimeSpan.FromHours(1));
 
         var updated = await _service.UpdateAsync(
-            created.Id, new UpdateTaskRequest(" Renamed ", "d", TaskItemStatus.InProgress, null), default);
+            created.Id,
+            new UpdateTaskRequest { Title = " Renamed ", Description = "d", Status = TaskItemStatus.InProgress },
+            default);
 
         Assert.Equal("Renamed", updated.Title);
         Assert.Equal("d", updated.Description);
         Assert.Equal(TaskItemStatus.InProgress, updated.Status);
         Assert.Equal(created.CreatedAt, updated.CreatedAt);
         Assert.Equal(created.CreatedAt.AddHours(1), updated.UpdatedAt);
-        Assert.Equal(updated, await _service.GetByIdAsync(created.Id, default));
+
+        var reloaded = await _service.GetByIdAsync(created.Id, default);
+        Assert.Equal(updated.Title, reloaded.Title);
+        Assert.Equal(updated.Status, reloaded.Status);
+        Assert.Equal(updated.UpdatedAt, reloaded.UpdatedAt);
     }
 
     [Fact]
@@ -114,7 +125,7 @@ public sealed class TaskServiceTests : IDisposable
     public async Task Update_WhenMissing_ThrowsNotFound()
     {
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.UpdateAsync(42, new UpdateTaskRequest("x", null, TaskItemStatus.Todo, null), default));
+            _service.UpdateAsync(42, new UpdateTaskRequest { Title = "x" }, default));
     }
 
     [Fact]

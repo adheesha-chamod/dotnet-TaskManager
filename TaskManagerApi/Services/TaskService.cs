@@ -69,7 +69,7 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
         if (task is null)
         {
             logger.LogWarning("Task {TaskId} was not found", id);
-            throw new NotFoundException(nameof(TaskItem), id);
+            throw new NotFoundException($"Task {id} was not found.");
         }
 
         return task;

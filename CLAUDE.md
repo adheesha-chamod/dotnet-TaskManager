@@ -32,14 +32,15 @@ ASPNETCORE_ENVIRONMENT=Development dotnet ef database update --project TaskManag
 
 ## Architecture
 
-Request flow: `Controllers/TasksController` → `Services/ITaskService` (`TaskService`) → `Data/TaskDbContext` (EF Core) → MySQL. Request/response records are in `Dtos/`; the entity is `Models/TaskItem`.
+Request flow: `Controllers/TasksController` → `Services/ITaskService` (`TaskService`) → `Data/TaskDbContext` (EF Core) → MySQL. Request/response DTOs are in `Dtos/`, as plain classes with `{ get; set; }` properties, one class per file; the entity is `Models/TaskItem`.
 
-**Error handling is split across three places, all producing RFC 9457 `ProblemDetails`.** Read these together before changing any error behaviour:
-- `TaskService` logs a warning and throws `Exceptions/NotFoundException` for a missing id; the controller has no not-found logic.
-- `ErrorHandling/NotFoundExceptionHandler` (404) and `GlobalExceptionHandler` (generic 500) are `IExceptionHandler`s registered in `Program.cs`; order matters, first to return true wins. They deliberately don't log, since the throwing code or the exception middleware already did.
-- Validation 400s are not exceptions. `[ApiController]` short-circuits before the action runs. `Program.cs` customises `InvalidModelStateResponseFactory` to log a warning and return `ValidationProblemDetails` with a `detail` line. Don't add a class-level `[Produces("application/json")]` to the controller: it overrides the `application/problem+json` content type on these 400s.
+**All error responses are RFC 9457 `ProblemDetails`, built in one place: `ErrorHandling/GlobalExceptionHandler`** (the single `IExceptionHandler`, registered in `Program.cs`). It plays the role of one Spring `@ControllerAdvice`:
+- `Exceptions/` has plain exception classes (they extend `Exception`, the C# equivalent of `RuntimeException`) with no shared base class, each with three constructors (none, message, message + inner exception), a default message, and a `StatusCode` (`HttpStatusCode`) from the `IHasHttpStatus` interface: `NotFoundException` 404, `BadRequestException` 400, `UnauthorizedException` 401, `ForbiddenException` 403 (the last two are examples, unused until the API has auth). The handler maps anything that implements `IHasHttpStatus` to its status, so adding an exception means adding one class and no handler change. The `title`/`type` come from ASP.NET's defaults for that status.
+- Business exceptions are logged where they are thrown (`TaskService` logs a warning, then throws `NotFoundException`), so the handler doesn't log them again. If you pass an inner exception, log it at the throw site.
+- Anything else becomes a generic 500 that doesn't leak the message. The handler logs it at Error itself: the exception middleware does not log exceptions that an `IExceptionHandler` handles (covered by a test).
+- Validation 400s are not exceptions and do not go through the handler: `[ApiController]` short-circuits before the action. The framework's default response is used as is (standard `ValidationProblemDetails` with an `errors` object, no `detail`), with no custom code. They are deliberately not logged. Don't add a class-level `[Produces("application/json")]` to the controller: it would override the `application/problem+json` content type.
 
-**Validation attributes on request records must go on the constructor parameters** (`[Required] string Title`), not `[property: ...]`. MVC throws at runtime for records with property-targeted validation attributes.
+**Convention: one type per file, and DTOs are classes, not records.** (Positional records need validation attributes on constructor parameters, not `[property: ...]`, or MVC throws at runtime. Plain classes avoid that.)
 
 **Database:** provider is Oracle's official `MySql.EntityFrameworkCore` (`UseMySQL`), chosen because Pomelo has no EF Core 10 release. Migrations in `TaskManagerApi/Migrations`: `InitialCreate` (schema) and `SeedSampleTasks` (3 sample rows inserted via `InsertData`, ids 1-3, hand-written; `Down` deletes them). Seed data is deliberately a migration, not `HasData`, so test schemas built with `EnsureCreated` stay empty. Date columns are `datetime(6)` via `HasPrecision(6)`; this provider still returns fractional seconds truncated on read.
 
