@@ -24,41 +24,60 @@ public sealed class TasksApiTests : IDisposable
     // xUnit creates a new instance of this class per test, so each test gets its own host and empty database.
     private readonly TaskApiFactory _factory = new();
 
-    public void Dispose() => _factory.Dispose();
+    public void Dispose()
+    {
+        _factory.Dispose();
+    }
 
-    private HttpClient NewClient() =>
-        _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    private HttpClient NewClient()
+    {
+        return _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    }
 
     // A client whose task service always throws the given exception, to test error responses.
-    private HttpClient NewClientThatThrows(Exception exception, ILoggerProvider? logProvider = null) => _factory
-        .WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureServices(services =>
+    private HttpClient NewClientThatThrows(Exception exception, ILoggerProvider? logProvider = null)
+    {
+        return _factory
+            .WithWebHostBuilder(builder =>
             {
-                services.RemoveAll<ITaskService>();
-                services.AddScoped<ITaskService>(_ => new ThrowingTaskService(exception));
-            });
-            if (logProvider is not null)
-            {
-                builder.ConfigureLogging(logging => logging.AddProvider(logProvider));
-            }
-        })
-        .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<ITaskService>();
+                    services.AddScoped<ITaskService>(_ => new ThrowingTaskService(exception));
+                });
+                if (logProvider is not null)
+                {
+                    builder.ConfigureLogging(logging => logging.AddProvider(logProvider));
+                }
+            })
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    }
 
     // Records every log entry so tests can assert on logging.
     private sealed class ListLoggerProvider : ILoggerProvider
     {
         public List<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
 
-        public ILogger CreateLogger(string categoryName) => new ListLogger(Entries);
+        public ILogger CreateLogger(string categoryName)
+        {
+            return new ListLogger(Entries);
+        }
+
         public void Dispose()
         {
         }
 
         private sealed class ListLogger(List<(LogLevel, string, Exception?)> entries) : ILogger
         {
-            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-            public bool IsEnabled(LogLevel logLevel) => true;
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+            {
+                return null;
+            }
+
+            public bool IsEnabled(LogLevel logLevel)
+            {
+                return true;
+            }
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
                 Func<TState, Exception?, string> formatter)
@@ -73,11 +92,30 @@ public sealed class TasksApiTests : IDisposable
 
     private sealed class ThrowingTaskService(Exception exception) : ITaskService
     {
-        public Task<IReadOnlyList<TaskResponse>> GetAllAsync(TaskItemStatus? status, CancellationToken ct) => throw exception;
-        public Task<TaskResponse> GetByIdAsync(int id, CancellationToken ct) => throw exception;
-        public Task<TaskResponse> CreateAsync(CreateTaskRequest request, CancellationToken ct) => throw exception;
-        public Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request, CancellationToken ct) => throw exception;
-        public Task DeleteAsync(int id, CancellationToken ct) => throw exception;
+        public Task<TaskResponse> CreateAsync(CreateTaskRequest request, CancellationToken ct)
+        {
+            throw exception;
+        }
+
+        public Task<TaskResponse> GetByIdAsync(int id, CancellationToken ct)
+        {
+            throw exception;
+        }
+
+        public Task<IReadOnlyList<TaskResponse>> GetAllAsync(TaskItemStatus? status, CancellationToken ct)
+        {
+            throw exception;
+        }
+
+        public Task<TaskResponse> UpdateAsync(int id, UpdateTaskRequest request, CancellationToken ct)
+        {
+            throw exception;
+        }
+
+        public Task DeleteAsync(int id, CancellationToken ct)
+        {
+            throw exception;
+        }
     }
 
     private static async Task<TaskResponse> CreateAsync(HttpClient client, string title = "Task")

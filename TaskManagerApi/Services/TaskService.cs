@@ -9,22 +9,6 @@ namespace TaskManagerApi.Services;
 
 public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<TaskService> logger) : ITaskService
 {
-    public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(
-        TaskItemStatus? status, CancellationToken cancellationToken)
-    {
-        var query = db.TaskItems.AsNoTracking();
-        if (status is not null)
-        {
-            query = query.Where(t => t.Status == status);
-        }
-
-        var tasks = await query.OrderBy(t => t.Id).ToListAsync(cancellationToken);
-        return tasks.Select(TaskResponse.From).ToList();
-    }
-
-    public async Task<TaskResponse> GetByIdAsync(int id, CancellationToken cancellationToken) =>
-        TaskResponse.From(await GetOrThrowAsync(id, cancellationToken));
-
     public async Task<TaskResponse> CreateAsync(CreateTaskRequest request, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
@@ -39,7 +23,26 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
 
         db.TaskItems.Add(task);
         await db.SaveChangesAsync(cancellationToken);
-        return TaskResponse.From(task);
+        return ToResponse(task);
+    }
+
+    public async Task<TaskResponse> GetByIdAsync(int id, CancellationToken cancellationToken)
+    {
+        var task = await GetOrThrowAsync(id, cancellationToken);
+        return ToResponse(task);
+    }
+
+    public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(
+        TaskItemStatus? status, CancellationToken cancellationToken)
+    {
+        var query = db.TaskItems.AsNoTracking();
+        if (status is not null)
+        {
+            query = query.Where(t => t.Status == status);
+        }
+
+        var tasks = await query.OrderBy(t => t.Id).ToListAsync(cancellationToken);
+        return tasks.Select(ToResponse).ToList();
     }
 
     public async Task<TaskResponse> UpdateAsync(
@@ -54,7 +57,7 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
         task.UpdatedAt = timeProvider.GetUtcNow();
 
         await db.SaveChangesAsync(cancellationToken);
-        return TaskResponse.From(task);
+        return ToResponse(task);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
@@ -74,5 +77,20 @@ public class TaskService(TaskDbContext db, TimeProvider timeProvider, ILogger<Ta
         }
 
         return task;
+    }
+
+    // Mapping lives here, not in the DTO, so DTOs stay independent of the entity.
+    private static TaskResponse ToResponse(TaskItem task)
+    {
+        return new TaskResponse
+        {
+            Id = task.Id,
+            Title = task.Title,
+            Description = task.Description,
+            Status = task.Status,
+            DueDate = task.DueDate,
+            CreatedAt = task.CreatedAt,
+            UpdatedAt = task.UpdatedAt
+        };
     }
 }

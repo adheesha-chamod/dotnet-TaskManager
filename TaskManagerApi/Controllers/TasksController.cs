@@ -9,13 +9,16 @@ namespace TaskManagerApi.Controllers;
 [Route("api/[controller]")]
 public class TasksController(ITaskService taskService, ILogger<TasksController> logger) : ControllerBase
 {
-    [HttpGet]
-    [ProducesResponseType<IReadOnlyList<TaskResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(
-        [FromQuery] TaskItemStatus? status, CancellationToken cancellationToken)
+    [HttpPost]
+    [ProducesResponseType<TaskResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TaskResponse>> Create(
+        CreateTaskRequest request, CancellationToken cancellationToken)
     {
-        logger.LogInformation("Listing tasks with status filter {Status}", status);
-        return Ok(await taskService.GetAllAsync(status, cancellationToken));
+        logger.LogInformation("Creating task");
+        var created = await taskService.CreateAsync(request, cancellationToken);
+        logger.LogInformation("Created task {TaskId}", created.Id);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpGet("{id:int}")]
@@ -27,16 +30,13 @@ public class TasksController(ITaskService taskService, ILogger<TasksController> 
         return Ok(await taskService.GetByIdAsync(id, cancellationToken));
     }
 
-    [HttpPost]
-    [ProducesResponseType<TaskResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<TaskResponse>> Create(
-        CreateTaskRequest request, CancellationToken cancellationToken)
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<TaskResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(
+        [FromQuery] TaskItemStatus? status, CancellationToken cancellationToken)
     {
-        logger.LogInformation("Creating task");
-        var created = await taskService.CreateAsync(request, cancellationToken);
-        logger.LogInformation("Created task {TaskId}", created.Id);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        logger.LogInformation("Listing tasks with status filter {Status}", status);
+        return Ok(await taskService.GetAllAsync(status, cancellationToken));
     }
 
     [HttpPut("{id:int}")]

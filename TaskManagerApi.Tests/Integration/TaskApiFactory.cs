@@ -18,9 +18,13 @@ public sealed class TaskApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
-    public TaskApiFactory() => _connection.Open();
+    public TaskApiFactory()
+    {
+        _connection.Open();
+    }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.ConfigureServices(services =>
         {
             // Remove the MySQL registration before adding SQLite, or EF sees two providers.
@@ -28,6 +32,7 @@ public sealed class TaskApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<TaskDbContext>>();
             services.AddDbContext<TaskDbContext>(options => options.UseSqlite(_connection));
         });
+    }
 
     protected override IHost CreateHost(IHostBuilder builder)
     {

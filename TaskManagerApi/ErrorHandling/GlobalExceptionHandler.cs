@@ -49,7 +49,9 @@ public class GlobalExceptionHandler(
             "An unexpected error occurred",
             "Please try again later or contact support with the trace id.");
     }
-    
-    private static ProblemDetails Problem(int status, string title, string detail) =>
-        new() { Status = status, Title = title, Detail = detail };
+
+    private static ProblemDetails Problem(int status, string title, string detail)
+    {
+        return new ProblemDetails { Status = status, Title = title, Detail = detail };
+    }
 }

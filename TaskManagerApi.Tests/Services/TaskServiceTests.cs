@@ -31,7 +31,10 @@ public sealed class TaskServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private static CreateTaskRequest NewTask(string title = "Task") => new() { Title = title };
+    private static CreateTaskRequest NewTask(string title = "Task")
+    {
+        return new CreateTaskRequest { Title = title };
+    }
 
     [Fact]
     public async Task Create_TrimsTitle_DefaultsToTodo_AndSetsTimestamps()
@@ -137,19 +140,36 @@ public sealed class TaskServiceTests : IDisposable
     private sealed class FakeTimeProvider(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;
-        public override DateTimeOffset GetUtcNow() => _now;
-        public void Advance(TimeSpan by) => _now += by;
+        public override DateTimeOffset GetUtcNow()
+        {
+            return _now;
+        }
+
+        public void Advance(TimeSpan by)
+        {
+            _now += by;
+        }
     }
 
     private sealed class CapturingLogger<T> : ILogger<T>
     {
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
 
         public void Log<TState>(
             LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, formatter(state, exception)));
+            Func<TState, Exception?, string> formatter)
+        {
+            Entries.Add((logLevel, formatter(state, exception)));
+        }
     }
 }
